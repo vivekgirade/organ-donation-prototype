@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login - Organ Donation System</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f0f6ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .login-box {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      width: 320px;
+      text-align: center;
+    }
+
+    h2 {
+      color: #0077b6;
+      margin-bottom: 20px;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 8px;
+      margin: 8px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 5px;
+      background: #0077b6;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #023e8a;
+    }
+
+    .error {
+      color: red;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="login-box">
+  <h2>🔐 System Login</h2>
+
+  <select id="role">
+    <option value="">Select Role</option>
+    <option value="admin">Admin</option>
+    <option value="donor">Donor</option>
+    <option value="recipient">Recipient</option>
+  </select>
+
+  <input id="username" placeholder="Enter Name">
+
+  <input id="password" type="password" placeholder="Enter Password">
+
+  <button onclick="login()">Login</button>
+
+  <div id="errorBox" class="error"></div>
+</div>
+
+<script>
+
+async function login() {
+
+  const role = document.getElementById("role").value;
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+  const errorBox = document.getElementById("errorBox");
+
+  errorBox.innerText = "";
+
+  if (!role || !username || !password) {
+    errorBox.innerText = "Please fill all fields ❌";
+    return;
+  }
+
+  try {
+
+    const res = await fetch("/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ role, username, password })
+    });
+
+    const data = await res.json();
+
+    if (data.success) {
+
+      localStorage.setItem("userRole", role);
+      localStorage.setItem("username", username);
+
+      if (role === "admin") {
+        window.location.href = "index.html";
+      }
+      else if (role === "recipient") {
+        window.location.href = "recipient-dashboard.html";
+      }
+      else if (role === "donor") {
+        window.location.href = "donor-dashboard.html";
+      }
+
+    } else {
+      errorBox.innerText = data.message;
+    }
+
+  } catch (error) {
+    errorBox.innerText = "Server Error ❌";
+  }
+}
+
+</script>
+
+</body>
+</html>

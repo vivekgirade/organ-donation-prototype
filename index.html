@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Blockchain Organ Donation System</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f0f6ff;
+    }
+
+    header {
+      background: #0077b6;
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 24px;
+    }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 20px;
+    }
+
+    .card {
+      background: white;
+      width: 320px;
+      margin: 15px;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .card h3 {
+      color: #0077b6;
+      margin-bottom: 10px;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px;
+      margin: 6px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 5px;
+      background: #0077b6;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #023e8a;
+    }
+
+    .output {
+      margin: 20px;
+      padding: 15px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 8px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+
+    th {
+      background: #0077b6;
+      color: white;
+    }
+    tr:nth-child(even) {
+  background-color: #f2f2f2;
+}
+
+tr:hover {
+  background-color: #d6ecff;
+}
+  </style>
+</head>
+
+<body>
+
+<header>
+  🏥 Decentralized Organ Donation System (Blockchain Based)
+  
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <h3>Register Donor</h3>
+    <input id="d_name" placeholder="Name">
+    <input id="d_organ" placeholder="Organ">
+    <input id="d_age" placeholder="Age">
+    <input id="d_blood" placeholder="Blood Group">
+    <input id="d_hospital" placeholder="Hospital">
+    <button onclick="registerDonor()">Register Donor</button>
+  </div>
+
+  <div class="card">
+    <h3>Register Recipient</h3>
+    <input id="r_name" placeholder="Name">
+    <input id="r_organ" placeholder="Organ">
+    <input id="r_age" placeholder="Age">
+    <input id="r_blood" placeholder="Blood Group">
+    <button onclick="registerRecipient()">Register Recipient</button>
+    <button onclick="checkMyMatch()">Check My Match Status</button>
+  </div>
+
+</div>
+
+<div class="container">
+  <div class="card">
+    <h3>System Data</h3>
+    <button onclick="viewDonors()">View Donors</button>
+    <button onclick="viewRecipients()">View Recipients</button>
+    <button onclick="runMatching()">Run Matching</button>
+    <button onclick="approveMatching()">Approve Matching</button>
+    <button onclick="logout()" style="background:red;">Logout</button>
+  </div>
+</div>
+
+<div class="output" id="output"></div>
+
+<script>
+// ================= LOGIN PROTECTION =================
+if (!localStorage.getItem("userRole")) {
+  window.location.href = "login.html";
+}
+async function registerDonor() {
+  await fetch("/register-donor", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: d_name.value,
+      organ: d_organ.value,
+      age: d_age.value,
+      bloodGroup: d_blood.value,
+      hospital: d_hospital.value
+    })
+  });
+  alert("Donor Registered Successfully!");
+}
+
+async function registerRecipient() {
+  await fetch("/register-recipient", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: r_name.value,
+      organ: r_organ.value,
+      age: r_age.value,
+      bloodGroup: r_blood.value
+    })
+  });
+  alert("Recipient Registered Successfully!");
+}
+
+async function viewDonors() {
+  const res = await fetch("/donors");
+  const data = await res.json();
+
+  if (data.length === 0) {
+    document.getElementById("output").innerHTML =
+      "<h3 style='color:red;text-align:center;'>No Donors Registered ❌</h3>";
+  } else {
+    let table = `
+    <table>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Organ</th>
+        <th>Age</th>
+        <th>Blood Group</th>
+        <th>Hospital</th>
+      </tr>`;
+
+    data.forEach(d => {
+      table += `
+      <tr>
+        <td>${d.id}</td>
+        <td>${d.name}</td>
+        <td>${d.organ}</td>
+        <td>${d.age}</td>
+        <td>${d.bloodGroup}</td>
+        <td>${d.hospital}</td>
+      </tr>`;
+    });
+
+    table += "</table>";
+    document.getElementById("output").innerHTML = table;
+  }
+}
+async function viewRecipients() {
+
+  const res = await fetch("/recipients");
+  const data = await res.json();
+
+  if (!data || data.length === 0) {
+    document.getElementById("output").innerHTML =
+      "<h3>No Recipients Registered ❌</h3>";
+    return;
+  }
+
+  let table = `
+  <table border="1" style="width:100%;text-align:center;">
+    <tr>
+      <th>ID</th>
+      <th>Name</th>
+      <th>Organ</th>
+      <th>Age</th>
+      <th>Blood Group</th>
+    </tr>`;
+
+  data.forEach(r => {
+    table += `
+      <tr>
+        <td>${r.id}</td>
+        <td>${r.name}</td>
+        <td>${r.organ}</td>
+        <td>${r.age}</td>
+        <td>${r.bloodGroup}</td>
+      </tr>`;
+  });
+
+  table += "</table>";
+
+  document.getElementById("output").innerHTML = table;
+}
+async function checkMyMatch() {
+  const name = document.getElementById("r_name").value;
+
+  const res = await fetch("/check-match/" + name);
+  const data = await res.json();
+
+  if (data.status) {
+    document.getElementById("output").innerHTML =
+      `<h3 style="color:green;text-align:center;">
+        ${data.status}
+        ${data.donor ? "<br>Donor: " + data.donor + "<br>Hospital: " + data.hospital : ""}
+      </h3>`;
+  } else {
+    document.getElementById("output").innerHTML =
+      `<h3 style="color:red;text-align:center;">${data.message}</h3>`;
+  }
+}
+async function runMatching() {
+
+  const res = await fetch("/match");
+  const data = await res.json();
+
+  const output = document.getElementById("output");
+
+  // 🔴 If backend sends message object
+  if (data.message) {
+    output.innerHTML =
+      `<h3 style="color:red;text-align:center;">${data.message}</h3>`;
+    return;
+  }
+
+  // 🔴 If no matches
+  if (!data || data.length === 0) {
+    output.innerHTML =
+      "<h3 style='color:red;text-align:center;'>❌ No Compatible Match Found</h3>";
+    return;
+  }
+
+  // 🟢 If matches found
+  let table = `
+    <table border="1" style="width:100%;text-align:center;">
+      <tr>
+        <th>Donor</th>
+        <th>Recipient</th>
+        <th>Organ</th>
+        <th>Blood</th>
+        <th>Hospital</th>
+        <th>Status</th>
+      </tr>`;
+
+  data.forEach(match => {
+    table += `
+      <tr>
+        <td>${match.donorName}</td>
+        <td>${match.recipientName}</td>
+        <td>${match.organ}</td>
+        <td>${match.bloodGroup}</td>
+        <td>${match.hospital}</td>
+        <td style="color:green;font-weight:bold;">✅ Compatible</td>
+      </tr>`;
+  });
+
+  table += "</table>";
+
+  output.innerHTML = table;
+}
+async function approveMatching() {
+  const res = await fetch("/admin-approve", {
+    method: "POST"
+  });
+
+  const data = await res.json();
+  alert(data.message);
+}
+function logout() {
+  localStorage.clear();
+  window.location.href = "login.html";
+}
+</script>
+
+</body>
+</html>

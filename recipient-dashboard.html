@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Recipient Dashboard</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f0f6ff;
+    }
+
+    header {
+      background: #0077b6;
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 22px;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 30px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    input {
+      width: 100%;
+      padding: 8px;
+      margin: 8px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 5px;
+      background: #0077b6;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      width: 100%;
+    }
+
+    button:hover {
+      background: #023e8a;
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 8px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .success {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .fail {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    hr {
+      margin: 20px 0;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  🧑‍⚕ Recipient Dashboard
+</header>
+
+<div class="container">
+
+  <h3 id="welcome"></h3>
+
+  <h4>Register for Organ</h4>
+
+  <input id="organ" placeholder="Required Organ">
+  <input id="age" type="number" placeholder="Age">
+  <input id="blood" placeholder="Blood Group">
+
+  <button onclick="registerRecipient()">Register as Recipient</button>
+
+  <hr>
+
+  <button onclick="viewMyDetails()">View My Details</button>
+  <button onclick="checkMatch()">Check Match Status</button>
+  <button onclick="logout()" style="background:red;">Logout</button>
+
+  <div id="resultBox"></div>
+
+</div>
+
+<script>
+
+// 🔐 LOGIN PROTECTION
+if (!localStorage.getItem("userRole") ||
+    localStorage.getItem("userRole") !== "recipient") {
+  window.location.href = "login.html";
+}
+
+const username = localStorage.getItem("username");
+document.getElementById("welcome").innerText =
+  "Welcome, " + username;
+
+
+// 📝 REGISTER RECIPIENT
+async function registerRecipient() {
+
+  const organ = document.getElementById("organ").value;
+  const age = document.getElementById("age").value;
+  const blood = document.getElementById("blood").value;
+
+  if (!organ || !age || !blood) {
+    alert("Please fill all fields");
+    return;
+  }
+
+  if (age < 1) {
+    alert("Invalid age ❌");
+    return;
+  }
+
+  const res = await fetch("/register-recipient", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: username,
+      organ: organ,
+      age: age,
+      bloodGroup: blood
+    })
+  });
+
+  const data = await res.json();
+  alert(data.message);
+}
+
+
+// 👁 VIEW MY DETAILS
+async function viewMyDetails() {
+
+  const res = await fetch("/my-recipient/" + username);
+  const data = await res.json();
+
+  const box = document.getElementById("resultBox");
+
+  if (data.message) {
+    box.innerHTML =
+      `<div class="result fail">${data.message}</div>`;
+  } else {
+    box.innerHTML =
+      `<div class="result success">
+        Name: ${data.name}<br>
+        Organ: ${data.organ}<br>
+        Age: ${data.age}<br>
+        Blood Group: ${data.bloodGroup}
+      </div>`;
+  }
+}
+
+
+// 🔎 CHECK MATCH STATUS
+async function checkMatch() {
+
+  const res = await fetch("/check-match/" + username);
+  const data = await res.json();
+
+  const box = document.getElementById("resultBox");
+
+  if (data.status && data.status.includes("Match Found")) {
+    box.innerHTML =
+      `<div class="result success">
+        ${data.status}<br>
+        Donor: ${data.donor}<br>
+        Hospital: ${data.hospital}
+      </div>`;
+  } else {
+    box.innerHTML =
+      `<div class="result fail">
+        ${data.status || data.message}
+      </div>`;
+  }
+}
+
+
+// 🚪 LOGOUT
+function logout() {
+  localStorage.clear();
+  window.location.href = "login.html";
+}
+
+</script>
+
+</body>
+</html>
